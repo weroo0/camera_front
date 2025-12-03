@@ -4,21 +4,22 @@ import React, { useState } from 'react'
 import { DatePicker } from 're-native-ui';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import CameraScreen from './camera';
+import { ProductRequest } from '../schemas/productRequest';
 
 export default function Register() {
 
   const [name, setName] = useState('');
   const [marca, setMarca] = useState('');
   const [proveedor, setProveedor] = useState('');
-  const [precio_venta, setPrecio_venta] = useState(0);
-  const [precio_compra, setPrecio_compra] = useState(0);
-  const [stock, setStock] = useState(0);
+  const [precio_venta, setPrecio_venta] = useState('');
+  const [precio_compra, setPrecio_compra] = useState('');
+  const [stock, setStock] = useState('');
   const [barcode, setBarcode] = useState('');
 
   const [modalVisible, setModalVisible] = useState(false);
   const [cameraVisible, setCameraVisible] = useState(false);
 
-  const [fecha_buy, setFecha_buy] = useState<Date | undefined>(undefined);
+  const [fecha_buy, setFecha_buy] = useState<Date | undefined >(undefined);
   const [fecha_cadu, setFecha_cadu] = useState<Date | undefined>(undefined);
   
   const onChangeBuy = (date: Date | undefined) => {
@@ -30,8 +31,8 @@ export default function Register() {
     todays.setHours(0,0,0,0);
     picked.setHours(0,0,0,0);
 
-    if(picked < todays){
-      Alert.alert("Error", "La fecha no puede ser menor a la fecha actual");
+    if(picked > todays){
+      Alert.alert("Error", "La fecha de compra no puede ser mayor a la fecha actual");
       return;
     }
     setFecha_buy(picked);
@@ -47,7 +48,7 @@ export default function Register() {
     picked.setHours(0,0,0,0);
 
     if(picked < todays){
-      Alert.alert("Error", "La fecha no puede ser menor a la fecha actual");
+      Alert.alert("Error", "La fecha de caducidad no puede ser menor a la fecha actual");
       return;
     }
     setFecha_cadu(picked);
@@ -58,6 +59,64 @@ export default function Register() {
     setCameraVisible(false);
   };
 
+  function formatDate(date:Date):string{
+    return date.toString();
+  }
+
+  async function handleSubmit(){
+    
+    if (!fecha_buy || !fecha_cadu) {
+      Alert.alert("Error", "The both dates are required");
+      return;
+    }
+
+    const productData:ProductRequest ={
+      name_product: name,
+      marca: marca,
+      precio_compra: Number(precio_compra),
+      precio_venta: Number(precio_venta),
+      fecha_compra: formatDate(fecha_buy),
+      fecha_caducidad: formatDate(fecha_cadu),
+      codigo_barras: barcode,
+      stock: Number(stock),
+      proveedor: proveedor,
+    }
+    try{
+      const response = await fetch('https://inventoryapp-9bcc.onrender.com/products/',{
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+        },
+        body:JSON.stringify(productData)
+      })
+      Alert.alert(
+        'Great',"Product saved Succesfully"
+      )
+      setModalVisible(false);
+      resetForm()
+    }catch(error){
+      Alert.alert(
+        "Error", 
+        "The product cant be registered"
+      );
+    }
+  }
+
+  function resetForm(){
+    setName('');
+    setMarca('');
+    setProveedor('');
+    setPrecio_venta('');
+    setPrecio_compra('');
+    setStock('');
+    setBarcode('');
+    setFecha_buy(undefined);
+    setFecha_cadu(undefined);
+  }
+
+  const handleOpenModal = () => {
+    setModalVisible(true);
+  };
   return (
     <View>
       <Modal
@@ -80,15 +139,15 @@ export default function Register() {
           <View style={styles.modalView}>
             <Text style={styles.modalText}>La informacion se enviara</Text>
             <TouchableOpacity
-              style={[styles.button_modal, styles.buttonClose]}
-              onPress={() => setModalVisible(!modalVisible)}>
-              <Text style={styles.textStyle}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button_modal, styles.buttonClose]}
-              >
-              <Text style={styles.textStyle}>Enviar</Text>
-            </TouchableOpacity>
+                  style={[styles.button_modal]}
+                  onPress={handleSubmit}>
+                  <Text style={[styles.textStyle,styles.button_modal ,styles.buttonSubmit]}>Enviar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.button_modal, styles.buttonClose]}
+                  onPress={() => setModalVisible(!modalVisible)}>
+                  <Text style={styles.textStyle}>Cancelar</Text>
+                </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -96,9 +155,9 @@ export default function Register() {
       <TextInput label="Name" value={name} onChangeText={(text) => setName(text)}/>
       <TextInput label="Marca" value={marca} onChangeText={(text) => setMarca(text)}/>
       <TextInput label="Proveedor" value={proveedor} onChangeText={(text) => setProveedor(text)}/>
-      <TextInput label="Precio venta" keyboardType='numeric' value={precio_venta.toString()} onChangeText={(text) => setPrecio_venta(Number(text))}/>
-      <TextInput label="Precio compra" keyboardType='numeric' value={precio_compra.toString()} onChangeText={(text) => setPrecio_compra(Number(text))}/>
-      <TextInput label="Stock" keyboardType='numeric' value={stock.toString()} onChangeText={(text) => setStock(Number(text))}/>
+      <TextInput label="Precio venta" keyboardType='numeric' value={precio_venta.toString()} onChangeText={(text) => setPrecio_venta(text)}/>
+      <TextInput label="Precio compra" keyboardType='numeric' value={precio_compra.toString()} onChangeText={(text) => setPrecio_compra(text)}/>
+      <TextInput label="Stock" keyboardType='numeric' value={stock.toString()} onChangeText={(text) => setStock(text)}/>
       <DatePicker label='Fecha de compra' onChange={onChangeBuy} value={fecha_buy} minimumYear={2023} maximumYear={2030}/>
       <DatePicker label='Fecha de caducidad' onChange={onChangeCadu} value={fecha_cadu} minimumYear={2023} maximumYear={2030}/>
       <View style={styles.inputContainer}>
@@ -113,7 +172,7 @@ export default function Register() {
         </TouchableOpacity>
       </View>
       <TouchableOpacity style={[styles.button_modal, styles.buttonOpen]}
-          onPress={() => setModalVisible(true)}>
+          onPress={handleOpenModal}>
         <Text>Register</Text>
       </TouchableOpacity>
 
@@ -173,6 +232,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#F194FF',
   },
   buttonClose: {
+    backgroundColor: '#2196F3',
+  },
+  buttonSubmit: {
     backgroundColor: '#2196F3',
   },
   textStyle: {
