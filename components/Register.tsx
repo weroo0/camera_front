@@ -69,6 +69,42 @@ export default function Register() {
       Alert.alert("Error", "The both dates are required");
       return;
     }
+    if (!barcode) {
+      Alert.alert("Error", "The barcode is required");
+      return;
+    }
+    if (!stock) {
+      Alert.alert("Error", "The stock is required");
+      return;
+    }
+    if (stock == '0') {
+      Alert.alert("Error", "The stock must be greater than 0");
+      return;
+    }
+    if (!precio_compra) {
+      Alert.alert("Error", "The price is required");
+      return;
+    }
+    if (!precio_venta) {
+      Alert.alert("Error", "The price is required");
+      return;
+    }
+    if (!proveedor) {
+      Alert.alert("Error", "The supplier is required");
+      return;
+    }
+    if (!marca) {
+      Alert.alert("Error", "The brand is required");
+      return;
+    }
+    if (!name) {
+      Alert.alert("Error", "The name is required");
+      return;
+    }
+    if (precio_compra >= precio_venta){
+      Alert.alert("Error", "Su precio de compra debe de ser menor al de venta");
+      return;
+    }
 
     const productData:ProductRequest ={
       name_product: name,

@@ -1,12 +1,22 @@
-import { Alert, StyleSheet, View } from 'react-native'
+import { Alert, StyleSheet, View, TouchableOpacity, Modal } from 'react-native'
 import React, { useState } from 'react'
 import { Card, Text, TextInput } from 'react-native-paper';
 import { ProductResponse } from '../schemas/productResponse';
+import AntDesign from '@expo/vector-icons/AntDesign';
+import CameraScreen from './camera';
 
 export default function Search() {
 
   const [search, setSearch] = useState('');
   const [product , setProduct] = useState<ProductResponse |null>(null);
+
+  const [cameraVisible, setCameraVisible] = useState(false);
+  
+
+  const handleBarcodeScanned = (data: string) => {
+    setSearch(data);
+    setCameraVisible(false);
+  };
 
   const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
@@ -17,6 +27,7 @@ export default function Search() {
     });
   };
   async function handleSubmit(){
+    
 
     if (!search){
       Alert.alert("Error", "There is no bar code >:|");
@@ -30,6 +41,7 @@ export default function Search() {
         Alert.alert("Not found", "No product was found with that code." + response.status);
         return;
       }
+      
       const data : ProductResponse = await response.json();
       setProduct(data);
     }catch{
@@ -39,8 +51,19 @@ export default function Search() {
   
   return (
     <View>
-      <TextInput label="Search" value={search} onChangeText={setSearch} onSubmitEditing={handleSubmit}/>
-
+      <Modal
+        animationType="slide"
+        transparent={false}
+        visible={cameraVisible}
+        onRequestClose={() => setCameraVisible(false)}>
+        <CameraScreen onScanned={handleBarcodeScanned} onClose={() => setCameraVisible(false)} />
+      </Modal>
+      <View style={styles.inputContainer}>
+        <TextInput placeholder='Search' value={search} onChangeText={setSearch} onSubmitEditing={handleSubmit} style={styles.input}/>
+        <TouchableOpacity style={styles.button_scan} onPress={()=> setCameraVisible(true)}>
+          <AntDesign name="camera" size={24} color="white"/>
+        </TouchableOpacity>
+      </View>
       {product && (
         <Card style={styles.card}>
           <Card.Title title="Información del producto" />
@@ -126,5 +149,27 @@ const styles = StyleSheet.create({
     color: '#666',
     flex: 1,
     textAlign: 'right',
+  },
+    inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    borderRadius : 8,
+    overflow: 'hidden',
+    elevation: 2,
+    marginVertical: 10,
+  },
+    input:{
+    flex: 1,
+    paddingHorizontal: 8,
+    height: 48,
+    fontSize: 16,
+    backgroundColor: 'transparent',
+  },
+    button_scan: {
+    backgroundColor: '#007BFF',
+    paddingHorizontal: 15,
+    height: 50,
+    justifyContent: 'center',
   },
 });
